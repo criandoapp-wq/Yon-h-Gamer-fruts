@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yonáh: Estilingue Pro - 5 Levels</title>
+    <style>
+        :root {
+            --accent: #ffb74d;
+            --mercado-pago: #009EE3;
+            --success: #4caf50;
+            --fail: #ff5252;
+            --tiktok: #EE1D52;
+            --ml: #FFE600;
+            --ton: #00FF00;
+        }
+        body {
+            margin: 0; background: #000; color: white;
+            font-family: 'Segoe UI', Roboto, sans-serif; overflow: hidden;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+        #game-container {
+            position: relative; width: 100vw; height: 100vh;
+            max-width: 450px; max-height: 800px;
+            background: linear-gradient(to bottom, #1a1a2e, #050505);
+            border: 2px solid #333; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        #ad-belt {
+            width: 100%; height: 60px; background: #222;
+            position: relative; overflow: hidden; z-index: 50;
+            border-bottom: 2px solid var(--accent);
+        }
+        .ad-banner {
+            position: absolute; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 0.9rem; text-decoration: none;
+            transition: transform 0.5s ease; transform: translateY(100%);
+        }
+        .ad-banner.active { transform: translateY(0); }
+        .ad-banner.prev { transform: translateY(-100%); }
+        .ad-tiktok { background: #000; color: #fff; }
+        .ad-ml { background: var(--ml); color: #333; }
+        .ad-ton { background: #111; color: var(--ton); }
+
+        canvas { flex-grow: 1; display: block; cursor: crosshair; }
+
+        #hud {
+            position: absolute; top: 75px; left: 0; width: 100%;
+            display: flex; justify-content: space-around;
+            pointer-events: none; z-index: 10; font-weight: 800;
+            text-shadow: 2px 2px 4px #000; font-size: 1.1rem;
+        }
+
+        .ammo-display {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(0,0,0,0.8); padding: 10px 20px;
+            border-radius: 15px; border: 2px solid var(--accent);
+            font-weight: bold; box-shadow: 0 0 15px rgba(255,183,77,0.3);
+            z-index: 20;
+        }
+
+        .popup {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(15px);
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; z-index: 100; text-align: center;
+            padding: 30px; box-sizing: border-box;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        .popup.active { opacity: 1; pointer-events: auto; }
+        
+        .popup-content {
+            background: rgba(255,255,255,0.08); padding: 35px 25px;
+            border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);
+            width: 90%; transform: scale(0.7); transition: transform 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+        .popup.active .popup-content { transform: scale(1); }
+
+        .icon-btn {
+            background: var(--accent); border: none; width: 70px; height: 70px;
+            border-radius: 50%; cursor: pointer; display: flex;
+            justify-content: center; align-items: center; transition: 0.3s;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin: 15px auto 0;
+        }
+        .icon-btn:hover { transform: scale(1.1); }
+        .icon-btn svg { width: 35px; height: 35px; fill: #000; }
+
+        .btn-mp {
+            background: var(--mercado-pago); color: white; text-decoration: none;
+            padding: 15px 20px; border-radius: 12px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; margin: 10px 0; gap: 8px;
+            box-shadow: 0 5px 15px rgba(0,158,227,0.3);
+        }
+
+        #timer-circle {
+            width: 80px; height: 80px; border: 6px solid var(--accent);
+            border-radius: 50%; display: flex; justify-content: center;
+            align-items: center; font-size: 2.5rem; font-weight: 900;
+            margin: 20px auto; color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="ad-belt">
+        <a href="https://vt.tiktok.com/ZS9Nj5bJd8HmT-NoYE8/" target="_blank" class="ad-banner ad-tiktok">TIKTOK SHOP 🛍️ OFERTAS</a>
+        <a href="https://meli.la/321n6qU" target="_blank" class="ad-banner ad-ml">MERCADO LIVRE 📦 FULL</a>
+        <a href="https://ton.com.br/catalogo/?referrer=DD17C533-89BA-4BF9-86BC-9BC1968E0F0E" target="_blank" class="ad-banner ad-ton">MAQUININHA TON 🟢 TAXA ZERO</a>
+    </div>
+
+    <div id="hud">
+        <span>NÍVEL: <span id="level-val">1</span>/5</span>
+        <span>META: <span id="fruit-val">10</span></span>
+    </div>
+
+    <div class="ammo-display">
+        🪨 PEDRAS: <span id="ammo-val">15</span>
+    </div>
+
+    <div id="start-popup" class="popup active">
+        <div class="popup-content">
+            <h1 style="color:var(--accent); margin-bottom: 10px;">SABOR DO DESTINO</h1>
+            <p>Destrua as frutas caindo!</p>
+            <div id="timer-circle">3</div>
+            <button id="start-btn" class="icon-btn" style="display:none">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="win-popup" class="popup">
+        <div class="popup-content">
+            <h2 style="color:var(--success)">BOA! NÍVEL CONCLUÍDO</h2>
+            <p style="font-size: 0.9rem;">Apoie nosso projeto:</p>
+            <a href="https://mpago.la/2JiKXDypago" target="_blank" class="btn-mp">Apoiar via Mercado Pago</a>
+            <button onclick="nextLevel()" class="icon-btn" style="background:var(--success)">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <p style="margin-top:10px">Próximo Nível</p>
+        </div>
+    </div>
+
+    <div id="fail-popup" class="popup">
+        <div class="popup-content">
+            <h2 style="color:var(--fail)">GAME OVER!</h2>
+            <p>Você falhou neste nível.</p>
+            <a href="https://mpago.la/2JiKXDypago" target="_blank" class="btn-mp">Apoiar via Mercado Pago</a>
+            <button onclick="restartCurrentLevel()" class="icon-btn" style="background:var(--fail)">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+            <p style="margin-top:10px">Tentar Novamente</p>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+// --- ÁUDIO (Web Audio API para evitar arquivos externos) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let bgMusic = null;
+
+function playSound(freq, type, duration, vol) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+function startBGMusic() {
+    if(bgMusic) return;
+    // Simulação simples de música de fundo rítmica
+    setInterval(() => {
+        if(gameActive) playSound(110, 'triangle', 0.5, 0.05);
+    }, 1000);
+}
+
+// --- LÓGICA DO JOGO ---
+let currentAd = 0;
+const ads = document.querySelectorAll('.ad-banner');
+function rotateAds() {
+    ads.forEach((ad, i) => {
+        ad.classList.remove('active', 'prev');
+        if (i === currentAd) ad.classList.add('active');
+        else if (i === (currentAd === 0 ? ads.length - 1 : currentAd - 1)) ad.classList.add('prev');
+    });
+    currentAd = (currentAd + 1) % ads.length;
+}
+setInterval(rotateAds, 3000);
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('start-btn');
+const timerCircle = document.getElementById('timer-circle');
+
+let level = 1;
+let ammo = 15;
+let fruitsDestroyed = 0;
+let fruitsToSpawn = 10;
+let gameActive = false;
+let fruits = [];
+let projectiles = [];
+let speedBase = 1.3;
+
+const slingPos = { x: 0, y: 0 };
+let dragPos = { x: 0, y: 0 };
+let isDragging = false;
+
+function init() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    slingPos.x = canvas.width / 2;
+    slingPos.y = canvas.height - 180; // Estilingue um pouco mais alto
+}
+window.addEventListener('resize', init);
+init();
+
+let timeLeft = 3;
+const countdown = setInterval(() => {
+    timeLeft--;
+    timerCircle.innerText = timeLeft;
+    if (timeLeft <= 0) {
+        clearInterval(countdown);
+        timerCircle.style.display = 'none';
+        startBtn.style.display = 'flex';
+    }
+}, 1000);
+
+startBtn.onclick = () => {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    startBGMusic();
+    document.getElementById('start-popup').classList.remove('active');
+    startLevel();
+};
+
+function startLevel() {
+    fruits = []; projectiles = [];
+    ammo = 15; fruitsDestroyed = 0; fruitsToSpawn = 10;
+    gameActive = true;
+    updateHUD();
+    spawnFruit();
+}
+
+function updateHUD() {
+    document.getElementById('level-val').innerText = level;
+    document.getElementById('fruit-val').innerText = 10 - fruitsDestroyed;
+    document.getElementById('ammo-val').innerText = ammo;
+}
+
+function restartCurrentLevel() {
+    document.getElementById('fail-popup').classList.remove('active');
+    startLevel();
+}
+
+function nextLevel() {
+    if(level < 5) {
+        level++;
+        speedBase += 0.4;
+        document.getElementById('win-popup').classList.remove('active');
+        startLevel();
+    } else {
+        alert("MESTRE DAS FRUTAS! Você completou os 5 níveis.");
+        location.reload();
+    }
+}
+
+class Fruit {
+    constructor() {
+        this.radius = 22;
+        this.x = Math.random() * (canvas.width - 60) + 30;
+        this.y = -40;
+        this.speed = speedBase + Math.random();
+        this.color = `hsl(${Math.random() * 360}, 75%, 60%)`;
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+    update() { this.y += this.speed; }
+}
+
+class Stone {
+    constructor(vx, vy) {
+        this.x = slingPos.x; this.y = slingPos.y;
+        this.vx = vx; this.vy = vy;
+        this.radius = 8;
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        ctx.fillStyle = '#bbb';
+        ctx.fill();
+    }
+    update() { this.x += this.vx; this.y += this.vy; }
+}
+
+function spawnFruit() {
+    if (!gameActive || fruitsToSpawn <= 0) return;
+    fruits.push(new Fruit());
+    fruitsToSpawn--;
+    setTimeout(spawnFruit, 2200 / (level * 0.3 + 1));
+}
+
+const getPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: cx - rect.left, y: cy - rect.top };
+};
+
+const handleStart = (e) => {
+    if (!gameActive || ammo <= 0) return;
+    const pos = getPos(e);
+    if (Math.hypot(pos.x - slingPos.x, pos.y - slingPos.y) < 70) {
+        isDragging = true;
+        dragPos = pos;
+    }
+};
+
+const handleMove = (e) => { if (isDragging) dragPos = getPos(e); };
+
+const handleEnd = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    const vx = (slingPos.x - dragPos.x) * 0.16;
+    const vy = (slingPos.y - dragPos.y) * 0.16;
+    projectiles.push(new Stone(vx, vy));
+    ammo--;
+    playSound(440, 'sine', 0.1, 0.1); // Som de disparo
+    updateHUD();
+};
+
+canvas.addEventListener('mousedown', handleStart);
+canvas.addEventListener('touchstart', handleStart);
+window.addEventListener('mousemove', handleMove);
+window.addEventListener('touchmove', handleMove);
+window.addEventListener('mouseup', handleEnd);
+window.addEventListener('touchend', handleEnd);
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (gameActive) {
+        // Desenho Estilingue
+        ctx.beginPath(); ctx.lineWidth = 7; ctx.strokeStyle = "#5d4037";
+        ctx.moveTo(slingPos.x - 35, slingPos.y);
+        ctx.lineTo(isDragging ? dragPos.x : slingPos.x, isDragging ? dragPos.y : slingPos.y);
+        ctx.lineTo(slingPos.x + 35, slingPos.y);
+        ctx.stroke();
+        ctx.fillStyle = "#3e2723"; ctx.fillRect(slingPos.x - 6, slingPos.y, 12, 60);
+
+        // Pedras e Colisão
+        projectiles.forEach((p, pi) => {
+            p.update(); p.draw();
+            fruits.forEach((f, fi) => {
+                if (Math.hypot(p.x - f.x, p.y - f.y) < f.radius + p.radius) {
+                    playSound(200, 'square', 0.05, 0.1); // Som de impacto
+                    fruits.splice(fi, 1); projectiles.splice(pi, 1);
+                    fruitsDestroyed++; updateHUD();
+                    if(fruitsDestroyed >= 10) {
+                        gameActive = false;
+                        document.getElementById('win-popup').classList.add('active');
+                    }
+                }
+            });
+            if(p.y < 0 || p.x < 0 || p.x > canvas.width) projectiles.splice(pi, 1);
+        });
+
+        // Frutas
+        fruits.forEach((f, fi) => {
+            f.update(); f.draw();
+            if (f.y > canvas.height) fruits.splice(fi, 1);
+        });
+
+        // Verificação de Game Over
+        // Se a munição acabou e não há pedras voando ou frutas suficientes destruídas
+        if (ammo <= 0 && projectiles.length === 0 && fruitsDestroyed < 10) {
+            gameActive = false;
+            document.getElementById('fail-popup').classList.add('active');
+        }
+    }
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
